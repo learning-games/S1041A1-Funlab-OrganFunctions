@@ -836,6 +836,9 @@ let score=0, round=0, awaitingAnswer=false;
 // สำหรับด่าน 3 (หลายคำตอบ)
 let remainingCorrect = new Set();
 let __multiCorrectSet = new Set();
+// สำหรับกันโจทย์ซ้ำของด่าน 2 และ 4
+let usedLevel2Questions = [];
+let usedLevel4Questions = [];
 
 
 // DOM
@@ -1268,25 +1271,34 @@ function drawLevel3(){
 }
 
 function drawLevel4(){
-  const q = pick(LEVEL4_BANK);
+  // ถ้าใช้ครบทุกข้อแล้ว ค่อยรีใหม่
+  if (usedLevel4Questions.length >= LEVEL4_BANK.length) {
+    usedLevel4Questions = [];
+  }
+
+  // เลือกเฉพาะข้อที่ยังไม่เคยใช้
+  const remainingQuestions = LEVEL4_BANK.filter(q => !usedLevel4Questions.includes(q));
+  const q = pick(remainingQuestions);
+
+  // จำว่าข้อนี้ถูกใช้แล้ว
+  usedLevel4Questions.push(q);
 
   const allAnswers = q.answers.map((a, idx) => ({
     ...a,
     _originalIndex: idx
   }));
 
-  // 1) สุ่มคำตอบถูกมา 1 ตัว
+  // สุ่มคำตอบถูกมา 1 ตัว
   const correctPool = allAnswers.filter(a => q.correctIndices.includes(a._originalIndex));
   const pickedCorrect = pick(correctPool);
 
-  // 2) สุ่มคำตอบผิดมา 2 ตัว
+  // สุ่มคำตอบผิดมา 2 ตัว
   const wrongPool = allAnswers.filter(a => !q.correctIndices.includes(a._originalIndex));
   const pickedWrong = shuffle(wrongPool).slice(0, 2);
 
-  // 3) รวมให้เหลือแค่ 3 ตัวเลือก
+  // รวมให้เหลือ 3 ตัวเลือก
   const answers = shuffle([pickedCorrect, ...pickedWrong]);
 
-  // 4) หา index ใหม่ของคำตอบถูก
   const correctIndices = answers
     .map((a, pos) => q.correctIndices.includes(a._originalIndex) ? pos : -1)
     .filter(pos => pos !== -1);
@@ -1329,13 +1341,23 @@ function drawLevel1(){
   };
 }
 
-// ด่าน 2: วัตถุ -> เลือกวัสดุ
 function drawLevel2(){
-  const obj = pick(OBJECTS);
+  // ถ้าใช้ครบทุกข้อแล้ว ค่อยรีใหม่
+  if (usedLevel2Questions.length >= OBJECTS.length) {
+    usedLevel2Questions = [];
+  }
+
+  // เลือกเฉพาะข้อที่ยังไม่เคยใช้
+  const remainingObjects = OBJECTS.filter(o => !usedLevel2Questions.includes(o));
+  const obj = pick(remainingObjects);
+
+  // จำว่าข้อนี้ถูกใช้แล้ว
+  usedLevel2Questions.push(obj);
+
   const question = obj.name;
   const correctMats = obj.materials || [obj.material];
 
-  // สุ่มคำตอบถูกมา 1 ตัวจากหลายตัวที่ยอมรับได้
+  // สุ่มคำตอบถูกมา 1 ตัวจากตัวที่ยอมรับได้
   const pickedCorrectMat = pick(correctMats);
 
   const correct = {
@@ -1824,7 +1846,10 @@ function resetState(){
   clearChoices(); awaitingAnswer=false; awaitingContinue=false; qDecor?.classList.remove('arm-next');
 syncFastNextUI();
   qBox.textContent=''; qBox.classList.remove('go-x','pre-x');
-  score=0; renderGold(score); remainingMs=GAME_DURATION_MS; stopClockUI(); clockEl.textContent='02:00';
+  score=0; renderGold(score); remainingMs=GAME_DURATION_MS; stopClockUI();
+  usedLevel2Questions = [];
+  usedLevel4Questions = [];
+ clockEl.textContent='02:00';
   ended=true; running=false; paused=false;
 }
 
